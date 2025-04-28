@@ -1,20 +1,26 @@
 <?php
-// C:\xampp\htdocs\project\src\api\menu.php
-
+// src/api/menu.php
 header('Content-Type: application/json; charset=utf-8');
 require __DIR__ . '/../Database.php';
 
 try {
-    $pdo   = Database::get();
-    $stmt  = $pdo->query(
-        "SELECT id, name, description, price 
-           FROM menu_items 
-          ORDER BY id"
-    );
-    $items = $stmt->fetchAll();  // 默认已经是关联数组
+    $pdo  = Database::get();
+    $stmt = $pdo->query("
+      SELECT id, name, description, price, image_path, category
+        FROM menu_items
+       ORDER BY category, id
+    ");
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // 第二个参数用来保证中文不被转义
-    echo json_encode($items, JSON_UNESCAPED_UNICODE);
+    // 按 category 分组
+    $grouped = [];
+    foreach ($rows as $r) {
+        $cat = $r['category'];
+        unset($r['category']);
+        $grouped[$cat][] = $r;
+    }
+
+    echo json_encode($grouped, JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode([
