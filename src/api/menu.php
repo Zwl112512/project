@@ -1,30 +1,36 @@
 <?php
 // src/api/menu.php
-header('Content-Type: application/json; charset=utf-8');
-require __DIR__ . '/../Database.php';
+
+header('Content-Type: application/json');
+require_once '../config.php';
+require_once '../Database.php';
+require_once 'Response.php'; // ⭐ 加上這行，引入共通回應
 
 try {
-    $pdo  = Database::get();
-    $stmt = $pdo->query("
-      SELECT id, name, description, price, image_path, category
-        FROM menu_items
-       ORDER BY category, id
-    ");
-    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $db = new Database();
+    $conn = $db->getConnection();
 
-    // 按 category 分组
-    $grouped = [];
-    foreach ($rows as $r) {
-        $cat = $r['category'];
-        unset($r['category']);
-        $grouped[$cat][] = $r;
+    $stmt = $conn->query("SELECT item_id, name, price, description, image_path, category FROM menu_items");
+    $menuItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // 整理成分類格式
+    $menuByCategory = [];
+    foreach ($menuItems as $item) {
+        $category = $item['category'] ?? '未分類';
+        if (!isset($menuByCategory[$category])) {
+            $menuByCategory[$category] = [];
+        }
+        $menuByCategory[$category][] = [
+            'id' => (int)$item['item_id'],
+            'name' => $item['name'],
+            'price' => (float)$item['price'],
+            'description' => $item['description'],
+            'image_path' => $item['image_path']
+        ];
     }
 
-    echo json_encode($grouped, JSON_UNESCAPED_UNICODE);
+    sendSuccess($menuByCategory); // ⭐ 成功回應
+
 } catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode([
-        'error'   => '无法获取菜单数据',
-        'details' => $e->getMessage()
-    ], JSON_UNESCAPED_UNICODE);
+    sendError($e->getMessage(), 500); // ⭐ 出錯回應
 }

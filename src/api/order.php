@@ -1,55 +1,42 @@
 <?php
-// C:\xampp\htdocs\project\src\api\order.php
+// src/api/order.php
 
-header('Content-Type: application/json; charset=utf-8');
-require __DIR__ . '/../Database.php';
-
-$data  = json_decode(file_get_contents('php://input'), true);
-$table = isset($data['table_number']) ? trim($data['table_number']) : '';
-$items = isset($data['items'])        ? $data['items']                 : [];
-
-if ($table === '' || !is_array($items) || count($items) === 0) {
-    http_response_code(400);
-    exit(json_encode([
-        'error' => '缺少 table_number 或 items'
-    ], JSON_UNESCAPED_UNICODE));
-}
-
-$pdo = Database::get();
+header('Content-Type: application/json');
+require_once '../config.php';
+require_once '../Database.php';
+require_once 'Response.php'; // 引入共通回應
 
 try {
-    $pdo->beginTransaction();
+    $input = json_decode(file_get_contents('php://input'), true);
 
-    // 插入 orders 表
-    $stmt = $pdo->prepare(
-        "INSERT INTO orders (table_number) VALUES (?)"
-    );
-    $stmt->execute([$table]);
-    $orderId = $pdo->lastInsertId();
+    if (!isset($input['table_number']) || !is_string($input['table_number'])) {
+        sendError('無效的桌號');
+    }
+    if (!isset($input['items']) || !is_array($input['items']) || empty($input['items'])) {
+        sendError('訂單項目無效');
+    }
 
-    // 插入 order_details 表
-    $detailStmt = $pdo->prepare(
-        "INSERT INTO order_details (order_id, menu_item_id, quantity)
-         VALUES (?, ?, ?)"
-    );
-    foreach ($items as $it) {
-        $menuId = intval($it['id']);
-        $qty    = intval($it['qty']);
-        if ($menuId > 0 && $qty > 0) {
-            $detailStmt->execute([$orderId, $menuId, $qty]);
+    foreach ($input['items'] as $item) {
+        if (!isset($item['id'], $item['qty']) || !is_numeric($item['id']) || !is_numeric($item['qty']) || $item['qty'] <= 0) {
+            sendError('每個訂單項目必須有正確的 id 和 qty');
         }
     }
 
-    $pdo->commit();
+    $db = new Database();
+    $conn = $db->getConnection();
 
-    echo json_encode([
-        'order_id' => $orderId
-    ], JSON_UNESCAPED_UNICODE);
+    $stmt = $conn->prepare("INSERT INTO orders (table_number, created_at, status) VALUES (?, NOW(), 'received')");
+    $stmt->execute([$input['table_number']]);
+    $orderId = $conn->lastInsertId();
+
+    $stmtItem = $conn->prepare("INSERT INTO order_details (order_id, item_id, quantity) VALUES (?, ?, ?)");
+
+    foreach ($input['items'] as $item) {
+        $stmtItem->execute([$orderId, (int)$item['id'], (int)$item['qty']]);
+    }
+
+    sendSuccess(['order_id' => $orderId]);
+
 } catch (Exception $e) {
-    $pdo->rollBack();
-    http_response_code(500);
-    echo json_encode([
-        'error'   => '创建订单失败',
-        'details' => $e->getMessage()
-    ], JSON_UNESCAPED_UNICODE);
+    sendError($e->getMessage(), 500);
 }

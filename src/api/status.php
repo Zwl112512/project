@@ -1,35 +1,30 @@
 <?php
-// C:\xampp\htdocs\project\src\api\status.php
+// src/api/status.php
 
-header('Content-Type: application/json; charset=utf-8');
-require __DIR__ . '/../Database.php';
-
-$id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-if ($id <= 0) {
-    http_response_code(400);
-    exit(json_encode([
-        'error' => '缺少或无效的订单ID'
-    ], JSON_UNESCAPED_UNICODE));
-}
+header('Content-Type: application/json');
+require_once '../config.php';
+require_once '../Database.php';
+require_once 'Response.php'; // ⭐ 加上這行，載入共通回應函式
 
 try {
-    $pdo = Database::get();
-    $stmt = $pdo->prepare(
-        "SELECT status 
-           FROM orders 
-          WHERE id = ?"
-    );
-    $stmt->execute([$id]);
-    $status = $stmt->fetchColumn();
+    if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
+        sendError('無效的訂單ID');
+    }
+    $orderId = (int)$_GET['id'];
 
-    echo json_encode([
-        'order_id' => $id,
-        'status'   => $status ?: 'not found'
-    ], JSON_UNESCAPED_UNICODE);
+    $db = new Database();
+    $conn = $db->getConnection();
+
+    $stmt = $conn->prepare("SELECT status FROM orders WHERE order_id = ?");
+    $stmt->execute([$orderId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($row) {
+        sendSuccess(['status' => $row['status']]);
+    } else {
+        sendError('找不到該訂單');
+    }
+
 } catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode([
-        'error'   => '查询订单状态失败',
-        'details' => $e->getMessage()
-    ], JSON_UNESCAPED_UNICODE);
+    sendError($e->getMessage(), 500);
 }

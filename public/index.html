@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>餐厅智能点餐</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -13,12 +13,20 @@
     餐厅智能点餐
   </header>
 
-  <!-- 这里由 app.js 动态插入各个折叠的分类与菜品 -->
+  <!-- 菜單列表 -->
   <div id="menuList">加载中…</div>
 
+  <!-- 購物車浮動欄 -->
   <div class="bottom-bar">
-    <div class="total">总价：＄0.00</div>
-    <button id="confirmBtn" disabled>确认下单</button>
+    <div class="total" id="cartSummary">總價：＄0.00</div>
+    <button id="confirmBtn" disabled>確認下單</button>
+  </div>
+
+  <!-- 🔵 加料選單的Modal容器 -->
+  <div id="optionModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-color:rgba(0,0,0,0.5); overflow:auto; z-index:1000;">
+    <div style="background:#fff; margin:10% auto; padding:20px; width:90%; max-width:400px; border-radius:8px;" id="optionContent">
+      <!-- 這裡會動態插入加料選單 -->
+    </div>
   </div>
 
   <script src="js/app.js"></script>
