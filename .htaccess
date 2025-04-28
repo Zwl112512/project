@@ -1,0 +1,11 @@
+RewriteEngine On
+RewriteBase /project/
+
+# GET  /project/api/menu
+RewriteRule ^api/menu$ src/api/menu.php [L]
+
+# POST /project/api/order
+RewriteRule ^api/order$ src/api/order.php [L]
+
+# GET  /project/api/status/123
+RewriteRule ^api/status/([0-9]+)$ src/api/status.php?id=$1 [L,QSA]
