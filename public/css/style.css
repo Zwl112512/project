@@ -1,12 +1,17 @@
 /* style.css */
 
-body { margin:0; font-family:sans-serif; background:#f9f9f9; }
+/* ============== 基础布局 ============== */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f9f9f9;
+}
 header {
-  padding:1em;
-  background:#fff;
-  box-shadow:0 1px 4px rgba(0,0,0,0.1);
-  text-align:center;
-  font-size:1.2em;
+  padding: 1em;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  text-align: center;
+  font-size: 1.2em;
   position: relative;
 }
 .back-btn {
@@ -17,94 +22,147 @@ header {
   background: none;
   border: none;
   cursor: pointer;
-  visibility: hidden; /* 默认隐藏 */
+  visibility: hidden;    /* 默认隐藏，只有带 category 时显示 */
 }
-#menuList { padding:0.5em;  padding-bottom: 5rem;}
-  
-  /* 分类可折叠 */
-  .cat-header {
-    margin: 1em 0 0.5em;
-    padding: 0.5em;
-    background: #eee;
-    border-radius: 4px;
-    cursor: pointer;
-    user-select: none;
-    font-weight: bold;
-  }
-  .category-section.collapsed .cat-items {
-    display: none;
-  }
-  
-  /* 菜品项 */
-  .menu-item {
-    display: flex;
-    align-items: center;
-    background: #fff;
-    margin: 0.5em 0;
-    padding: 0.5em;
-    border-radius: 6px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  }
-  .menu-info {
-    flex: 1;
-  }
-  .menu-info h3 {
-    margin: 0;
-    font-size: 1em;
-  }
-  .menu-info .price {
-    color: #666;
-    margin-top: 0.25em;
-  }
-  .menu-img {
-    flex-shrink: 0;
-    width: 80px;
-    height: 60px;
-    margin: 0 1em;
-    background: #eee;
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  .menu-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .menu-act {
-    font-size: 1.5em;
-    color: #4a7;
-    cursor: pointer;
-    user-select: none;
-    padding: 0 0.5em;
-  }
-  
-  /* 底栏 */
-  .bottom-bar {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    background: #fff;
-    box-shadow: 0 -1px 4px rgba(0,0,0,0.1);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5em 1em;
-  }
-  .bottom-bar .total {
-    font-size: 1em;
-  }
-  .bottom-bar button {
-    background: #4a7;
-    color: #fff;
-    border: none;
-    padding: 0.5em 1em;
-    border-radius: 4px;
-    font-size: 1em;
-    cursor: pointer;
-  }
-  .bottom-bar button:disabled {
-    background: #ccc;
-    cursor: default;
-  }
-  
 
-  
+/* 主内容区域留出底部空间 */
+#menuList {
+  padding: 0.5em;
+  padding-bottom: 5rem;  /* 防止底部栏遮挡 */
+}
+
+/* ============== 折叠分类面板 ============== */
+/* 整个分类容器 */
+.category-section {
+  margin: 1em 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+/* 分类标题条 */
+.category-section .cat-header {
+  padding: 0.75em 1em;
+  background: #efefef;
+  cursor: pointer;
+  user-select: none;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.category-section .cat-header::after {
+  content: '▾';
+  transition: transform 0.2s;
+}
+/* 折叠时隐藏内容，箭头旋转 */
+.category-section.collapsed .cat-header::after {
+  transform: rotate(-90deg);
+}
+.category-section .cat-items {
+  padding: 0.5em;
+}
+/* 折叠时隐藏列表 */
+.category-section.collapsed .cat-items {
+  display: none;
+}
+
+/* ============== 菜品项 ============== */
+.menu-item {
+  display: flex;
+  align-items: center;
+  margin: 0.5em 0;
+  padding: 0.5em;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.menu-info {
+  flex: 1;
+}
+.menu-info h3 {
+  margin: 0;
+  font-size: 1em;
+  color: #333;
+}
+.menu-info .price {
+  color: #666;
+  margin-top: 0.25em;
+  font-size: 0.95em;
+}
+.menu-img {
+  flex-shrink: 0;
+  width: 80px;
+  height: 60px;
+  margin: 0 1em;
+  background: #eee;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.menu-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.menu-act {
+  font-size: 1.5em;
+  color: #4a7;
+  cursor: pointer;
+  user-select: none;
+  padding: 0 0.5em;
+}
+.menu-act.disabled {
+  color: #ccc;
+  cursor: default;
+}
+
+/* ============== 二级子选项 ============== */
+.sub-options {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: 0.9em;
+}
+.sub-options label {
+  margin-left: 1em;
+  white-space: nowrap;
+}
+.sub-options select {
+  margin-left: 0.25em;
+  padding: 0.15em;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background: #fff;
+  font-size: 0.9em;
+}
+
+/* ============== 底部下单栏 ============== */
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  box-shadow: 0 -1px 4px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5em 1em;
+  z-index: 100;
+}
+.bottom-bar .total {
+  font-size: 1em;
+  color: #333;
+}
+.bottom-bar button {
+  background: #4a7;
+  color: #fff;
+  border: none;
+  padding: 0.5em 1em;
+  border-radius: 4px;
+  font-size: 1em;
+  cursor: pointer;
+}
+.bottom-bar button:disabled {
+  background: #ccc;
+  cursor: default;
+}
