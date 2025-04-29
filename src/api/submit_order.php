@@ -22,13 +22,27 @@ try {
     $pdo->beginTransaction();
 
     // 插入 orders 資料
+// 檢查是否已有此桌的未完成訂單
+$stmt = $pdo->prepare("
+    SELECT id FROM orders 
+    WHERE table_number = ? AND status = 'received' 
+    ORDER BY created_at DESC LIMIT 1
+");
+$stmt->execute([$tableNumber]);
+$existingOrder = $stmt->fetch();
+
+if ($existingOrder) {
+    $orderId = $existingOrder['id'];
+} else {
+    // 沒有的話才建立新訂單
     $stmt = $pdo->prepare("
         INSERT INTO orders (table_number, status, created_at, updated_at, has_drink_offer, note)
         VALUES (?, ?, ?, ?, ?, ?)
     ");
     $stmt->execute([$tableNumber, $status, $now, $now, $hasDrinkOffer, $note]);
-
     $orderId = $pdo->lastInsertId();
+}
+
 
     // 插入 order_details 資料
     $stmt = $pdo->prepare("
