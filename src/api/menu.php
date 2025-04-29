@@ -7,10 +7,10 @@ require_once '../Database.php';
 require_once 'Response.php'; // ⭐ 加上這行，引入共通回應
 
 try {
-    $db = new Database();
-    $conn = $db->getConnection();
+    $conn = Database::get();
 
-    $stmt = $conn->query("SELECT item_id, name, price, description, image_path, category FROM menu_items");
+
+    $stmt = $conn->query("SELECT id, name, price, description, image_path, category FROM menu_items");
     $menuItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // 整理成分類格式
@@ -21,11 +21,12 @@ try {
             $menuByCategory[$category] = [];
         }
         $menuByCategory[$category][] = [
-            'id' => (int)$item['item_id'],
+            'id' => (int)$item['id'],
             'name' => $item['name'],
             'price' => (float)$item['price'],
             'description' => $item['description'],
-            'image_path' => $item['image_path']
+            'image_path' => $item['image_path'],
+            'category' => $category
         ];
     }
 

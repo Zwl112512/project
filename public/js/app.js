@@ -1,165 +1,467 @@
-// app.js
+// ✅ app.js (修正版 Part 1)
 
-// 假設菜單資料格式（可以從後端API來，也可以直接寫假資料）
-let menuItems = []; // 最後要用ajax載入menu.php資料
+// 全局變數
+let cart = [];
+let menuData = {};
+let baseOptions = {};
+let itemOptions = {};
 
-// 購物車陣列
-let cartItems = [];
+document.addEventListener('DOMContentLoaded', () => {
+  const menuList = document.getElementById('menuList');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const backBtn = document.getElementById('backBtn');
 
-// 初始化頁面
-document.addEventListener('DOMContentLoaded', function() {
-  loadMenu();
-  document.getElementById('confirmBtn').addEventListener('click', confirmOrder);
+  confirmBtn.addEventListener('click', () => {
+    openCartDetails();
+  });
+
+  init();
 });
 
-// 載入菜單
-function loadMenu() {
-  fetch('../src/api/menu.php')
-    .then(res => res.json())
-    .then(data => {
-      if (data.success) {
-        menuItems = flattenMenuData(data.data);
-        renderMenu(menuItems);
-      } else {
-        alert('菜單加載失敗');
-      }
-    })
-    .catch(err => {
-      console.error('菜單讀取錯誤', err);
-    });
-}
-
-// 整理後端傳回的分類資料
-function flattenMenuData(dataByCategory) {
-  let flat = [];
-  for (let category in dataByCategory) {
-    flat = flat.concat(dataByCategory[category]);
+async function init() {
+  try {
+    await Promise.all([
+      loadBaseOptions(),
+      loadMenuData(),
+      loadItemOptions()
+    ]);
+    renderMenu();
+  } catch (error) {
+    alert('初始化失敗，請稍後再試');
+    console.error(error);
   }
-  return flat;
 }
 
-// 顯示菜單
-function renderMenu(items) {
+async function loadBaseOptions() {
+  const res = await fetch('../src/api/base_options.php');
+  const json = await res.json();
+  if (json.success) {
+    baseOptions = json.data;
+  } else {
+    throw new Error('載入基本選項失敗');
+  }
+}
+
+async function loadMenuData() {
+  const res = await fetch('../src/api/menu.php');
+  const json = await res.json();
+  if (json.success) {
+    menuData = json.data;
+  } else {
+    throw new Error('載入菜單失敗');
+  }
+}
+
+async function loadItemOptions() {
+  const res = await fetch('../src/api/item_options.php');
+  const json = await res.json();
+  if (json.success) {
+    itemOptions = json.data;
+  } else {
+    throw new Error('載入加料選項失敗');
+  }
+}
+
+
+
+function renderMenu() {
   const menuList = document.getElementById('menuList');
   menuList.innerHTML = '';
 
-  items.forEach(item => {
-    const menuItem = document.createElement('div');
-    menuItem.className = 'menu-item';
-    menuItem.setAttribute('onclick', `openItemOptions(${item.id}, '${item.name}', ${item.price})`);
-    menuItem.innerHTML = `
-      <img src="${item.image_path || 'img/default.jpg'}" alt="${item.name}">
-      <div class="item-name">${item.name}${item.is_recommended ? ' 🔥' : ''}</div>
-      <div class="item-price">＄${item.price.toFixed(2)}</div>
+  Object.keys(menuData).forEach(category => {
+    const categoryDiv = document.createElement('div');
+    categoryDiv.className = 'category';
+    categoryDiv.innerHTML = `
+      <h3 class="category-title">${category}</h3>
+      <div class="items"></div>
     `;
-    menuList.appendChild(menuItem);
+    menuList.appendChild(categoryDiv);
+
+    const itemsDiv = categoryDiv.querySelector('.items');
+
+    menuData[category].forEach(item => {
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'menu-item';
+      itemDiv.innerHTML = `
+        <img src="${item.image_path || 'default.jpg'}" alt="${item.name}">
+        <div class="menu-info">
+          <h4>${item.name}</h4>
+          <p>價格：$${item.price.toFixed(2)}</p>
+          <button class="add-btn">選擇</button>
+        </div>
+      `;
+
+      itemDiv.querySelector('.add-btn').addEventListener('click', () => startOrder(item));
+      itemsDiv.appendChild(itemDiv);
+    });
+
+    categoryDiv.querySelector('.category-title').addEventListener('click', () => {
+      categoryDiv.classList.toggle('collapsed');
+    });
   });
 }
 
-// 打開加料選單
-function openItemOptions(id, name, basePrice) {
-  let optionContent = `
-    <h2>選擇加料 - ${name}</h2>
-
-    <div>
-      <strong>麵底（必選）:</strong><br>
-      ${['幼麵','粗麵','河粉','米粉','米線'].map(type => `
-        <label><input type="radio" name="noodleType" value="${type}"> ${type}</label><br>
-      `).join('')}
-    </div>
-    <hr>
-
-    <div>
-      <strong>額外加料（可選）:</strong><br>
-      ${[
-        { name: '加底', extra: 8 },
-        { name: '加生菜', extra: 8 },
-        { name: '轉撈麵', extra: 9 },
-        { name: '雙拼丸類', extra: 10 },
-        { name: '加水餃', extra: 10 },
-        { name: '加雲吞', extra: 10 },
-        { name: '加蝦丸', extra: 10 },
-        { name: '加蝦餅', extra: 10 }
-      ].map(opt => `
-        <label><input type="checkbox" name="extraOption" value="${opt.name}" data-extra="${opt.extra}"> ${opt.name} +$${opt.extra}</label><br>
-      `).join('')}
-    </div>
-    <br>
-    <button onclick="addToCart(${id}, '${name}', ${basePrice})" class="btn-confirm">加入購物車</button>
-    <button onclick="closeOptionModal()" class="btn-cancel">取消</button>
-  `;
-
-  document.getElementById('optionContent').innerHTML = optionContent;
-  document.getElementById('optionModal').style.display = 'block';
+function startOrder(item) {
+  if (item.category.includes('粉') || item.category.includes('麵')) {
+    openBaseModal(item);
+  } else if (item.category.includes('飯')) {
+    openRiceBaseModal(item);
+  } else {
+    openAddonsModal(item, null, null);
+  }
 }
 
-// 加入購物車
-function addToCart(id, name, basePrice) {
-  const noodleType = document.querySelector('input[name="noodleType"]:checked');
-  if (!noodleType) {
-    alert('請選擇麵底！');
+function openBaseModal(item) {
+  if (!baseOptions || !baseOptions.noodle_types) {
+    alert('資料錯誤，無法選擇底料');
     return;
   }
 
-  let extras = [];
-  document.querySelectorAll('input[name="extraOption"]:checked').forEach(opt => {
-    extras.push({
-      name: opt.value,
-      type: '加料',
-      extra: parseFloat(opt.getAttribute('data-extra'))
+  const modal = createModal();
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>選擇粉麵底料 (${item.name})</h2>
+      <div class="base-options">
+        ${baseOptions.noodle_types
+          .filter(opt => opt.type === '麵類')
+          .map(opt => `
+            <div class="option-item" data-id="${opt.id}" data-name="${opt.name}" data-price="${opt.extra_price}">
+              ${opt.name}${opt.extra_price > 0 ? ` (+$${opt.extra_price})` : ''}
+            </div>
+          `).join('')}
+      </div>
+
+      <h3>選擇硬度</h3>
+      <div class="hardness-options">
+        ${baseOptions.noodle_hardness.map(opt => `
+          <button class="hardness-btn ${opt.name === '正常' ? 'selected' : ''}">${opt.name}</button>
+        `).join('')}
+      </div>
+
+      <div class="modal-actions">
+        <button class="next-btn">下一步</button>
+        <button class="close-modal">取消</button>
+      </div>
+    </div>
+  `;
+
+  let selectedBase = null;
+  let selectedHardness = '正常';
+
+  modal.querySelectorAll('.option-item').forEach(opt => {
+    opt.addEventListener('click', () => {
+      modal.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedBase = {
+        id: parseInt(opt.dataset.id),
+        name: opt.dataset.name,
+        price: parseFloat(opt.dataset.price)
+      };
     });
   });
 
-  let extraTotal = extras.reduce((sum, e) => sum + e.extra, 0);
-
-  cartItems.push({
-    id: id,
-    name: name,
-    basePrice: basePrice,
-    quantity: 1,
-    options: [
-      { name: noodleType.value, type: '麵底', extra: 0 },
-      ...extras
-    ],
-    totalPrice: basePrice + extraTotal
+  modal.querySelectorAll('.hardness-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modal.querySelectorAll('.hardness-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedHardness = btn.textContent.trim();
+    });
   });
 
-  closeOptionModal();
-  updateCartDisplay();
-}
-
-// 關閉加料選單
-function closeOptionModal() {
-  document.getElementById('optionModal').style.display = 'none';
-}
-
-// 更新購物車顯示
-function updateCartDisplay() {
-  const cartSummary = document.getElementById('cartSummary');
-  const cart = document.getElementById('menuList'); // 這裡可以開新div專門放購物車
-
-  let totalQuantity = 0;
-  let totalPrice = 0;
-
-  cartItems.forEach(item => {
-    totalQuantity += item.quantity;
-    totalPrice += item.totalPrice * item.quantity;
+  modal.querySelector('.next-btn').addEventListener('click', () => {
+    if (!selectedBase) {
+      alert('請選擇底料！');
+      return;
+    }
+    closeModal();
+    openAddonsModal(item, selectedBase, selectedHardness);
   });
 
-  cartSummary.innerHTML = `🛒 購物車(${totalQuantity})  總價：＄${totalPrice.toFixed(2)}`;
-
-  // 啟用/禁用下單按鈕
-  document.getElementById('confirmBtn').disabled = (totalQuantity === 0);
+  modal.querySelector('.close-modal').addEventListener('click', closeModal);
 }
 
-// 確認下單（這裡先簡單彈出）
-function confirmOrder() {
-  if (cartItems.length === 0) {
-    alert('購物車是空的');
+
+function openRiceBaseModal(item) {
+  if (!baseOptions || !baseOptions.noodle_types) {
+    alert('資料錯誤，無法選擇飯量');
     return;
   }
 
-  console.log('提交訂單：', cartItems);
+  const modal = createModal();
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>選擇飯量 (${item.name})</h2>
+      <div class="base-options">
+        ${baseOptions.noodle_types
+          .filter(opt => opt.type === '飯類')
+          .map(opt => `
+            <div class="option-item" data-id="${opt.id}" data-name="${opt.name}" data-price="${opt.extra_price}">
+              ${opt.name}${opt.extra_price > 0 ? ` (+$${opt.extra_price})` : ''}
+            </div>
+          `).join('')}
+      </div>
 
-  alert('訂單已提交！（目前只模擬，不真的送出）');
+      <div class="modal-actions">
+        <button class="next-btn">下一步</button>
+        <button class="close-modal">取消</button>
+      </div>
+    </div>
+  `;
+
+  let selectedBase = null;
+
+  modal.querySelectorAll('.option-item').forEach(opt => {
+    opt.addEventListener('click', () => {
+      modal.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedBase = {
+        id: parseInt(opt.dataset.id),
+        name: opt.dataset.name,
+        price: parseFloat(opt.dataset.price)
+      };
+    });
+  });
+
+  modal.querySelector('.next-btn').addEventListener('click', () => {
+    if (!selectedBase) {
+      alert('請選擇飯量！');
+      return;
+    }
+    closeModal();
+    openAddonsModal(item, selectedBase, null);
+  });
+
+  modal.querySelector('.close-modal').addEventListener('click', closeModal);
+}
+
+function openAddonsModal(item, baseChoice, texture) {
+  const modal = createModal();
+
+  const addonHTML = itemOptions.map(opt => `
+    <div class="addon-item" data-name="${opt.name}" data-price="${opt.price}">
+      <label>
+        <input type="checkbox" class="addon-checkbox"> ${opt.name} (+$${opt.price})
+      </label>
+      <input type="number" class="addon-qty" value="1" min="1" style="width: 50px;" disabled>
+    </div>
+  `).join('');
+
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>選擇加料 (${item.name})</h2>
+      <div class="addons-list">
+        ${addonHTML}
+      </div>
+
+      <div class="modal-actions">
+        <button class="confirm-btn">下一步</button>
+        <button class="close-modal">取消</button>
+      </div>
+    </div>
+  `;
+
+  modal.querySelectorAll('.addon-item').forEach(div => {
+    const checkbox = div.querySelector('.addon-checkbox');
+    const qtyInput = div.querySelector('.addon-qty');
+    checkbox.addEventListener('change', () => {
+      qtyInput.disabled = !checkbox.checked;
+    });
+  });
+
+  modal.querySelector('.confirm-btn').addEventListener('click', () => {
+    const selectedAddons = [];
+    modal.querySelectorAll('.addon-item').forEach(div => {
+      const checkbox = div.querySelector('.addon-checkbox');
+      const qtyInput = div.querySelector('.addon-qty');
+      if (checkbox.checked) {
+        selectedAddons.push({
+          name: div.dataset.name,
+          price: parseFloat(div.dataset.price),
+          qty: parseInt(qtyInput.value)
+        });
+      }
+    });
+
+    closeModal();
+    openDrinkAddonModal(item, baseChoice, texture, selectedAddons); // 🎯 加購飲料！
+  });
+
+  modal.querySelector('.close-modal').addEventListener('click', closeModal);
+}
+
+function openDrinkAddonModal(item, baseChoice, texture, addons) {
+  const modal = createModal();
+
+  const drinks = menuData['飲品'] || [];
+  let drinkOptionsHTML = '';
+
+  drinks.forEach(drink => {
+    // 先排除掉「檸檬可樂」
+    if (drink.name.includes('檸檬可樂')) {
+      return; 
+    }
+
+    const isSpecialPrice = 
+      drink.name.includes('汽水') || 
+      drink.name.includes('豆漿') || 
+      drink.name.includes('紙包飲品');
+
+    if (isSpecialPrice) {
+      drinkOptionsHTML += `
+        <div>
+          <label>
+            <input type="radio" name="drink" value="${drink.name}|${drink.price}">
+            ${drink.name} ($${drink.price})
+          </label>
+        </div>
+      `;
+    } else {
+      drinkOptionsHTML += `
+        <div>
+          <label>
+            <input type="radio" name="drink" value="${drink.name} (熱)|6">
+            ${drink.name} (熱飲 +$6)
+          </label>
+        </div>
+        <div>
+          <label>
+            <input type="radio" name="drink" value="${drink.name} (冷)|7">
+            ${drink.name} (冷飲 +$7)
+          </label>
+        </div>
+      `;
+    }
+  });
+
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>加購飲品？</h2>
+      <div class="drink-options">
+        ${drinkOptionsHTML}
+      </div>
+      <div class="modal-actions">
+        <button class="confirm-drink">確認</button>
+        <button class="skip-drink">略過</button>
+      </div>
+    </div>
+  `;
+
+  modal.querySelector('.confirm-drink').addEventListener('click', () => {
+    const selectedDrink = modal.querySelector('input[name="drink"]:checked');
+    if (selectedDrink) {
+      const [name, extra] = selectedDrink.value.split('|');
+      addons.push({
+        name: name,
+        price: parseFloat(extra),
+        qty: 1
+      });
+    }
+    closeModal();
+    addToCart(item, baseChoice, texture, addons);
+  });
+
+  modal.querySelector('.skip-drink').addEventListener('click', () => {
+    closeModal();
+    addToCart(item, baseChoice, texture, addons);
+  });
+}
+
+
+
+function addToCart(item, baseChoice, texture, addons) {
+  const cartItem = {
+    id: item.id,
+    name: item.name,
+    price: item.price,
+    base: baseChoice,
+    texture: texture,
+    addons: addons
+  };
+
+  cart.push(cartItem);
+  updateCartSummary();
+}
+
+function updateCartSummary() {
+  const totalDiv = document.querySelector('.bottom-bar .total');
+  const confirmBtn = document.getElementById('confirmBtn');
+
+  let totalAmount = 0;
+  cart.forEach(ci => {
+    totalAmount += ci.price;
+    if (ci.base) {
+      totalAmount += ci.base.price;
+    }
+    if (ci.addons && ci.addons.length > 0) {
+      ci.addons.forEach(ad => {
+        totalAmount += ad.price * ad.qty;
+      });
+    }
+  });
+
+  totalDiv.innerHTML = `總價：$${totalAmount.toFixed(2)}`;
+  confirmBtn.disabled = cart.length === 0;
+}
+
+function openCartDetails() {
+  const modal = createModal();
+  let cartHTML = cart.map((ci, index) => `
+    <div class="cart-item">
+      <h4>${index + 1}. ${ci.name}</h4>
+      ${ci.base ? `<p>底料: ${ci.base.name}</p>` : ''}
+      ${ci.texture ? `<p>硬度: ${ci.texture}</p>` : ''}
+      ${(ci.addons && ci.addons.length > 0) ? `
+        <p>加料/飲品:</p>
+        <ul>
+          ${ci.addons.map(ad => `<li>${ad.name} x${ad.qty}</li>`).join('')}
+        </ul>
+      ` : ''}
+      <p>小計: $${calculateItemTotal(ci).toFixed(2)}</p>
+    </div>
+  `).join('');
+
+  modal.innerHTML = `
+    <div class="modal-content">
+      <h2>購物車詳情</h2>
+      <div class="cart-list">${cartHTML}</div>
+      <div class="modal-actions">
+        <button class="close-modal">關閉</button>
+      </div>
+    </div>
+  `;
+
+  modal.querySelector('.close-modal').addEventListener('click', closeModal);
+}
+
+function calculateItemTotal(ci) {
+  let subtotal = ci.price;
+  if (ci.base) subtotal += ci.base.price;
+  if (ci.addons && ci.addons.length > 0) {
+    ci.addons.forEach(ad => {
+      subtotal += ad.price * ad.qty;
+    });
+  }
+  return subtotal;
+}
+
+function closeModal() {
+  const modalArea = document.getElementById('modalArea');
+  if (modalArea) {
+    modalArea.innerHTML = '';
+    modalArea.style.display = 'none';
+  }
+}
+
+function createModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  const modalArea = document.getElementById('modalArea');
+  if (modalArea) {
+    modalArea.innerHTML = '';
+    modalArea.appendChild(modal);
+    modalArea.style.display = 'block';
+  } else {
+    console.error('找不到 modalArea 元素！');
+  }
+  return modal;
 }
