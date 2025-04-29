@@ -215,3 +215,149 @@ img {
 #menuList {
   padding-bottom: 120px; /* 原本太少，給個120px，夠讓最後一個完整顯示 */
 }
+
+.addon-item {
+  margin-bottom: 10px;
+  padding: 8px;
+  border-bottom: 1px solid #ccc;
+}
+
+.addon-qty-wrapper {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 5px;
+  align-items: center;
+}
+
+.qty-minus,
+.qty-plus {
+  padding: 4px 10px;
+  font-size: 16px;
+  background-color: #eee;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.qty-minus:hover,
+.qty-plus:hover {
+  background-color: #ddd;
+}
+
+.qty-number {
+  min-width: 20px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+
+@media (max-width: 480px) {
+  .qty-minus,
+  .qty-plus {
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+
+  .qty-number {
+    font-size: 14px;
+  }
+}
+
+
+.cart-item {
+  margin-bottom: 15px;
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+.cart-item h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.cart-price {
+  color: #444;
+  margin: 5px 0;
+}
+
+.cart-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.cart-controls button {
+  background-color: #eee;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.cart-controls button:hover {
+  background-color: #ccc;
+}
+
+.cart-controls .qty {
+  min-width: 30px;
+  text-align: center;
+  font-weight: bold;
+}
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.modal-actions button {
+  padding: 10px 20px;
+  border: none;
+  background-color: #333;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.modal-actions button:hover {
+  background-color: #555;
+}
+.remove-item {
+  font-size: 20px;
+  margin-left: 240px;
+  color: red;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+
+.trash-icon {
+  font-size: 20px;
+  color: red;
+  margin-left: 8px;
+  transition: transform 0.2s ease;
+}
+
+.trash-icon:hover {
+  transform: scale(1.2);
+  color: darkred;
+}
+.success-container {
+  text-align: center;
+  padding: 40px;
+}
+
+.success-container h2 {
+  color: green;
+}
+
+.success-container button {
+  padding: 10px 20px;
+  font-size: 16px;
+  margin-top: 20px;
+}

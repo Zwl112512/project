@@ -1,0 +1,30 @@
+<!-- order_success.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>訂單成功</title>
+  <link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+  <div class="success-container">
+    <h2>下單成功 🎉</h2>
+    <div id="orderId"></div>
+    <div id="tableNumber"></div>
+    <div id="orderDetails"></div>
+    <div id="totalPrice" style="margin-top: 10px; font-weight: bold;"></div>
+
+    <button onclick="goBackToMenu()">重新下單</button>
+  </div>
+
+  <script src="js/order_success.js"></script>
+  <script>
+    function goBackToMenu() {
+      const table = new URLSearchParams(window.location.search).get('table');
+      window.location.href = `index.html?table=${table}`;
+    }
+  </script>
+</body>
+
+</html>

@@ -1,18 +1,24 @@
-// ✅ app.js (修正版 Part 1)
 
 // 全局變數
 let cart = [];
 let menuData = {};
 let baseOptions = {};
 let itemOptions = {};
+let currentTableNumber = null;
+
+const urlParams = new URLSearchParams(window.location.search);
+currentTableNumber = urlParams.get('table');
+
 
 document.addEventListener('DOMContentLoaded', () => {
   const menuList = document.getElementById('menuList');
   const confirmBtn = document.getElementById('confirmBtn');
   const backBtn = document.getElementById('backBtn');
+  const noteInput = document.getElementById('noteInput');
+
 
   confirmBtn.addEventListener('click', () => {
-    openCartDetails();
+    showCartDetails();
   });
 
   init();
@@ -69,6 +75,9 @@ function renderMenu() {
   menuList.innerHTML = '';
 
   Object.keys(menuData).forEach(category => {
+    // 這裡新增：跳過「生料」
+    if (category.includes('生料')) return;
+
     const categoryDiv = document.createElement('div');
     categoryDiv.className = 'category';
     categoryDiv.innerHTML = `
@@ -100,6 +109,7 @@ function renderMenu() {
     });
   });
 }
+
 
 function startOrder(item) {
   if (item.category.includes('粉') || item.category.includes('麵')) {
@@ -242,7 +252,11 @@ function openAddonsModal(item, baseChoice, texture) {
       <label>
         <input type="checkbox" class="addon-checkbox"> ${opt.name} (+$${opt.price})
       </label>
-      <input type="number" class="addon-qty" value="1" min="1" style="width: 50px;" disabled>
+      <div class="addon-qty-wrapper" style="display:none; gap: 5px; align-items: center; margin-top: 4px;">
+        <button class="qty-minus">-</button>
+        <span class="qty-number">1</span>
+        <button class="qty-plus">+</button>
+      </div>
     </div>
   `).join('');
 
@@ -252,7 +266,6 @@ function openAddonsModal(item, baseChoice, texture) {
       <div class="addons-list">
         ${addonHTML}
       </div>
-
       <div class="modal-actions">
         <button class="confirm-btn">下一步</button>
         <button class="close-modal">取消</button>
@@ -260,34 +273,60 @@ function openAddonsModal(item, baseChoice, texture) {
     </div>
   `;
 
+  // 綁定 checkbox 與數量按鈕事件
   modal.querySelectorAll('.addon-item').forEach(div => {
     const checkbox = div.querySelector('.addon-checkbox');
-    const qtyInput = div.querySelector('.addon-qty');
+    const qtyWrapper = div.querySelector('.addon-qty-wrapper');
+    const qtyNumber = div.querySelector('.qty-number');
+    const btnMinus = div.querySelector('.qty-minus');
+    const btnPlus = div.querySelector('.qty-plus');
+
     checkbox.addEventListener('change', () => {
-      qtyInput.disabled = !checkbox.checked;
+      if (checkbox.checked) {
+        qtyWrapper.style.display = 'inline-flex';
+      } else {
+        qtyWrapper.style.display = 'none';
+        qtyNumber.textContent = '1';
+      }
+    });
+
+    btnMinus.addEventListener('click', e => {
+      e.preventDefault();
+      let qty = parseInt(qtyNumber.textContent);
+      if (qty > 1) qty--;
+      qtyNumber.textContent = qty;
+    });
+
+    btnPlus.addEventListener('click', e => {
+      e.preventDefault();
+      let qty = parseInt(qtyNumber.textContent);
+      qty++;
+      qtyNumber.textContent = qty;
     });
   });
 
+  // 確認按鈕：收集選項並跳轉飲料選擇
   modal.querySelector('.confirm-btn').addEventListener('click', () => {
     const selectedAddons = [];
     modal.querySelectorAll('.addon-item').forEach(div => {
       const checkbox = div.querySelector('.addon-checkbox');
-      const qtyInput = div.querySelector('.addon-qty');
+      const qtyNumber = div.querySelector('.qty-number');
       if (checkbox.checked) {
         selectedAddons.push({
           name: div.dataset.name,
           price: parseFloat(div.dataset.price),
-          qty: parseInt(qtyInput.value)
+          qty: parseInt(qtyNumber.textContent)
         });
       }
     });
 
     closeModal();
-    openDrinkAddonModal(item, baseChoice, texture, selectedAddons); // 🎯 加購飲料！
+    openDrinkAddonModal(item, baseChoice, texture, selectedAddons); // 🎯 飲料加購
   });
 
   modal.querySelector('.close-modal').addEventListener('click', closeModal);
 }
+
 
 function openDrinkAddonModal(item, baseChoice, texture, addons) {
   const modal = createModal();
@@ -388,16 +427,25 @@ function updateCartSummary() {
 
   let totalAmount = 0;
   cart.forEach(ci => {
-    totalAmount += ci.price;
+    const qty = ci.quantity || 1;
+  
+    totalAmount += ci.price * qty;
+  
     if (ci.base) {
-      totalAmount += ci.base.price;
+      totalAmount += ci.base.price * qty;
     }
+  
     if (ci.addons && ci.addons.length > 0) {
       ci.addons.forEach(ad => {
-        totalAmount += ad.price * ad.qty;
+        totalAmount += ad.price * ad.qty * qty;
       });
     }
+  
+    if (ci.drink) {
+      totalAmount += ci.drink.price * qty;
+    }
   });
+  
 
   totalDiv.innerHTML = `總價：$${totalAmount.toFixed(2)}`;
   confirmBtn.disabled = cart.length === 0;
@@ -425,12 +473,17 @@ function openCartDetails() {
       <h2>購物車詳情</h2>
       <div class="cart-list">${cartHTML}</div>
       <div class="modal-actions">
+        <button class="submit-order">確認下單</button>
         <button class="close-modal">關閉</button>
       </div>
     </div>
   `;
 
   modal.querySelector('.close-modal').addEventListener('click', closeModal);
+
+  modal.querySelector('.submit-order').addEventListener('click', () => {
+    submitOrder();
+  });
 }
 
 function calculateItemTotal(ci) {
@@ -464,4 +517,164 @@ function createModal() {
     console.error('找不到 modalArea 元素！');
   }
   return modal;
+}
+
+function submitOrder() {
+  fetch('../src/api/submit_order.php', {
+    method: 'POST',
+    body: JSON.stringify({
+      cart: cart,
+      table_number: currentTableNumber,
+      note: noteInput.value || null
+    }),
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      //跳轉到詳情頁！
+      window.location.href = `order_success.html?order_id=${result.order_id}&table=${currentTableNumber}`;
+    } else {
+      alert('下單失敗：' + result.message);
+    }
+  })
+  .catch(err => {
+    console.error('錯誤：', err);
+    alert('送出失敗');
+  });
+}
+
+
+// 計算單個商品總價
+function calculateItemTotal(item) {
+  let total = item.price;
+  if (item.base) {
+    total += item.base.price;
+  }
+  if (item.addons && item.addons.length > 0) {
+    item.addons.forEach(addon => {
+      total += addon.price * addon.qty;
+    });
+  }
+  if (item.drink) {
+    total += item.drink.price;
+  }
+  return total;
+}
+
+function showCartDetails() {
+  const modal = createModal();
+
+  // 計算總價
+  let total = 0;
+
+  let html = `
+    <div class="modal-content cart-detail">
+      <h2>購物車內容</h2>
+      <div class="cart-items">
+        ${cart.map((item, idx) => {
+          const unitPrice = item.price;
+          const quantity = item.quantity || 1;
+
+          let addonTotal = 0;
+          if (item.base) addonTotal += item.base.price || 0;
+          if (item.drink) addonTotal += item.drink.price || 0;
+          if (item.addons && item.addons.length) {
+            addonTotal += item.addons.reduce((sum, a) => sum + (a.price * a.qty), 0);
+          }
+
+          const itemTotal = (unitPrice + addonTotal) * quantity;
+          total += itemTotal;
+
+          return `
+            <div class="cart-item" data-index="${idx}">
+              <div><strong>${item.name}</strong></div>
+              <div>單價：$${unitPrice.toFixed(2)}</div>
+              ${item.base ? `<div>底料：${item.base.name} (+$${item.base.price})</div>` : ''}
+              ${item.texture ? `<div>硬度：${item.texture}</div>` : ''}
+              ${item.addons?.length ? `
+                <div>加料：
+                  <ul>
+                    ${item.addons.map(a => `<li>${a.name} x${a.qty} (+$${(a.price * a.qty).toFixed(2)})</li>`).join('')}
+                  </ul>
+                </div>` : ''
+              }
+              ${item.drink ? `<div>加購飲品：${item.drink.name} (+$${item.drink.price})</div>` : ''}
+              <div><strong>小計：$${itemTotal.toFixed(2)}</strong></div>
+
+              <div class="qty-control">
+                <button class="qty-minus">-</button>
+                <span class="qty-number">${quantity}</span>
+                <button class="qty-plus">+</button>
+                <button class="remove-item" title="刪除此項">
+  <span class="trash-icon">🗑</span>
+</button>
+
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="margin-top: 15px; font-weight: bold;">總價：$${total.toFixed(2)}</div>
+
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button class="submit-order-btn">確認下單</button>
+        <button class="close-modal">關閉</button>
+      </div>
+    </div>
+  `;
+
+  modal.innerHTML = html;
+
+  // 綁定數量 + / - / 刪除
+  modal.querySelectorAll('.cart-item').forEach(itemEl => {
+    const index = parseInt(itemEl.dataset.index);
+    const minusBtn = itemEl.querySelector('.qty-minus');
+    const plusBtn = itemEl.querySelector('.qty-plus');
+    const qtyNum = itemEl.querySelector('.qty-number');
+    const removeBtn = itemEl.querySelector('.remove-item');
+
+    minusBtn.addEventListener('click', () => {
+      let qty = parseInt(qtyNum.textContent);
+      if (qty > 1) {
+        qty--;
+        cart[index].quantity = qty;
+        showCartDetails();
+        updateCartSummary();
+      }
+    });
+
+    plusBtn.addEventListener('click', () => {
+      let qty = parseInt(qtyNum.textContent);
+      qty++;
+      cart[index].quantity = qty;
+      showCartDetails();
+      updateCartSummary();
+    });
+
+    removeBtn.addEventListener('click', () => {
+      const parent = removeBtn.closest('.cart-item');
+      const currentIndex = parseInt(parent.dataset.index);
+    
+      const confirmDelete = confirm(`你確定要移除「${cart[currentIndex].name}」嗎？`);
+      if (confirmDelete) {
+        cart.splice(currentIndex, 1);
+        showCartDetails();
+        updateCartSummary();
+      }
+    });
+    
+  });
+
+  // 綁定關閉
+  modal.querySelector('.close-modal').addEventListener('click', closeModal);
+
+  // 綁定「確認下單」按鈕
+  modal.querySelector('.submit-order-btn').addEventListener('click', () => {
+    closeModal();
+    submitOrder();  // ✅ 呼叫你原本的 submitOrder() 下單邏輯
+  });
 }

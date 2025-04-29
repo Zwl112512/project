@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Code 產生器</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    input { font-size: 1.2em; padding: 5px; }
+    button { font-size: 1.2em; padding: 5px 10px; }
+    #qrcode { margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>產生桌號 QR Code</h1>
+  <input type="text" id="tableInput" placeholder="例如 A1" />
+  <button onclick="generateQRCode()">產生</button>
+
+  <div id="qrcode"></div>
+
+  <script>
+    function generateQRCode() {
+      const tableNumber = document.getElementById('tableInput').value.trim();
+      if (!tableNumber) {
+        alert('請輸入桌號');
+        return;
+      }
+
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+
+      const url = `http://192.168.0.89/project/public/index.html?table=${encodeURIComponent(tableNumber)}`;
+      // ✅ 這邊請改成你的本地 IP（手機與電腦連同一 Wi-Fi）
+
+      new QRCode(qrDiv, {
+        text: url,
+        width: 256,
+        height: 256
+      });
+    }
+  </script>
+</body>
+</html>

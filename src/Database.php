@@ -7,6 +7,7 @@ class Database {
      * @var PDO|null
      */
     private static ?PDO $pdo = null;
+    
 
     /**
      * 取得PDO連接
