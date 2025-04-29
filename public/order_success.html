@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>訂單完成</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
   <style>
     body {
       text-align: center;
@@ -57,10 +57,15 @@
   <div class="order-info" id="orderInfo">
     載入訂單資料中...
   </div>
+  
 
-  <button class="back-btn" id="newOrderBtn">再次下單</button>
+  <div class="total-price" id="totalPrice"></div>
+  <div class="buttons">
+    <button class="back-btn" id="newOrderBtn">再次下單</button>
+    <button class="print-btn" id="printBtn" style="display:none;">列印單據</button>
+  </div>
 
-  <script src="order_success.js"></script>
+  <script src="js/order_success.js"></script>
 
 </body>
 </html>

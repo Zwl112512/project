@@ -1,0 +1,23 @@
+body {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    margin: 20px;
+  }
+  
+  .print-area {
+    width: 300px;
+    margin: 0 auto;
+  }
+  
+  .order-header, .order-footer {
+    text-align: center;
+  }
+  
+  .order-items {
+    margin-top: 10px;
+  }
+  
+  .order-item {
+    margin-bottom: 10px;
+  }
+  
