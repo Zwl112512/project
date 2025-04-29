@@ -1,3 +1,9 @@
+
+
+let orderData = null;
+
+
+
 document.addEventListener('DOMContentLoaded', () => {
   const orderInfoDiv = document.getElementById('orderInfo');
   const totalPriceDiv = document.getElementById('totalPrice');
@@ -9,15 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const tableNumber = urlParams.get('table');
   const isAdmin = urlParams.get('admin'); 
 
+  
 
-
-  if (isAdmin === '1') {
-    printBtn.style.display = 'inline-block';  // ← 只有 admin=1 才顯示列印按鈕
-  }
-
-  printBtn.addEventListener('click', () => {
-    window.location.href = `print_order.html?order_id=${orderId}`;
-  });
 
   if (!orderId || !tableNumber) {
     orderInfoDiv.innerHTML = "⚠️ 找不到訂單資訊";
@@ -43,7 +42,20 @@ document.addEventListener('DOMContentLoaded', () => {
       orderInfoDiv.innerHTML = "❌ 讀取失敗";
     });
 
+
+    document.getElementById('printOrderBtn').addEventListener('click', () => {
+      if (!orderData) {
+        alert('無法取得訂單資料');
+        return;
+      }
+      window.location.href = `print_order.html?order_id=${orderData.id}`;
+    });
+    
+
+
+
     function renderOrderDetails(order) {
+      orderData = order; // ⬅️ 保存訂單資料
       orderInfoDiv.innerHTML = '';
       let total = 0;
     
@@ -109,5 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.href = `index.html?table=${table}&order_id=${orderId}`;
     });
   }
+
+
+  
   
 });
